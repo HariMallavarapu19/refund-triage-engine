@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Live Refund Triage Monitor</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: #e2e8f0; margin: 24px; }
+    h1 { font-size: 20px; margin-bottom: 4px; }
+    .sub { color: #94a3b8; font-size: 13px; margin-bottom: 16px; }
+    table { width: 100%; border-collapse: collapse; background: #1e293b; border-radius: 8px; overflow: hidden; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #334155; font-size: 13px; }
+    th { background: #0b1120; color: #94a3b8; text-transform: uppercase; font-size: 11px; }
+    .badge { padding: 3px 8px; border-radius: 999px; font-weight: 600; font-size: 11px; }
+    .APPROVE { background: #065f46; color: #6ee7b7; }
+    .REJECT { background: #7f1d1d; color: #fca5a5; }
+    .HUMAN_REVIEW { background: #78350f; color: #fde68a; }
+  </style>
+</head>
+<body>
+  <h1>Real-Time Refund Triage Stream</h1>
+  <div class="sub" id="status">Connecting to live SSE stream...</div>
+  <table>
+    <thead>
+      <tr>
+        <th>Trace ID</th>
+        <th>Order</th>
+        <th>Decision</th>
+        <th>Approved (INR)</th>
+        <th>Rules</th>
+        <th>Engine</th>
+        <th>Latency</th>
+        <th>Reasoning</th>
+      </tr>
+    </thead>
+    <tbody id="feed"></tbody>
+  </table>
+
+  <script>
+    const statusEl = document.getElementById("status");
+    const feedEl = document.getElementById("feed");
+    const stream = new EventSource("/stream");
+
+    stream.onopen = () => { statusEl.textContent = "LIVE: Listening for incoming refund events..."; };
+    stream.onerror = () => { statusEl.textContent = "Disconnected — waiting for server..."; };
+
+    stream.onmessage = (event) => {
+      const d = JSON.parse(event.data);
+      const row = document.createElement("tr");
+      row.innerHTML = `
+        <td><code>${d.trace_id}</code></td>
+        <td><strong>${d.order_id}</strong></td>
+        <td><span class="badge ${d.decision}">${d.decision}</span></td>
+        <td>₹${d.approved_amount_inr}</td>
+        <td>${d.cited_rules.join(", ")}</td>
+        <td>${d.handled_by}</td>
+        <td>${d.latency_ms} ms</td>
+        <td>${d.reasoning}</td>
+      `;
+      feedEl.prepend(row);
+    };
+  </script>
+</body>
+</html>
