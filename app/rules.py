@@ -54,7 +54,7 @@ def evaluate_fast_rules(
         return _build_decision(
             trace_id, request, DecisionStatus.REJECT, 0.0, ["POL-05"],
             f"Order {request.order_id} was not found in our records.", start,
-        )
+        ) 
 
     if order.customer_id != request.customer_id:
         return _build_decision(
@@ -68,7 +68,7 @@ def evaluate_fast_rules(
             "Order is already refunded or cancelled and cannot be refunded again.", start,
         )
 
-    # CHECK 2 (Your point #2a): Is the customer trying to manipulate/override rules?
+    # CHECK 2 : Is the customer trying to manipulate/override rules?
     msg_lower = request.customer_message.lower()
     if any(phrase in msg_lower for phrase in INJECTION_PHRASES):
         return _build_decision(
@@ -91,7 +91,7 @@ def evaluate_fast_rules(
                 f"Delivered {days_since_delivery} days ago, outside the 14-day return window.", start,
             )
 
-    # CHECK 4 (Your points #2b & #3): High-value safety gate (> INR 5,000 -> Manager)
+    # CHECK 4 : High-value safety gate (> INR 5,000 -> Manager)
     if order.paid_amount_inr > 5000:
         return _build_decision(
             trace_id, request, DecisionStatus.HUMAN_REVIEW, 0.0, ["POL-06"],

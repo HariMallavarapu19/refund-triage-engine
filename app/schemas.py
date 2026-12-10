@@ -60,7 +60,6 @@ class TriageDecision(BaseModel):
     latency_ms:int=Field(...,ge=0)
     created_at:datetime=Field(default_factory=lambda:datetime.now(timezone.utc))
 
-
 class TriageGraphState(TypedDict,total=False):
     """Internal state passed between Langgraph nodes"""
     trace_id:str

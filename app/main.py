@@ -5,6 +5,7 @@ from fastapi.responses import FileResponse,StreamingResponse
 from app.rules import evaluate_fast_rules
 from app.schemas import RefundRequest,TriageDecision,DecisionStatus
 from app.store import OrderStore
+from app.graph import run_triage_graph 
 
 app=FastAPI(title="Real-Time Order & Refund Triage Engine")
 store=OrderStore()
@@ -36,18 +37,7 @@ async def submit_refund_request(request:RefundRequest):
     decision=evaluate_fast_rules(trace_id=trace_id,request=request,order=order)
 
     if decision is None:
-        decision=TriageDecision(
-            trace_id=trace_id,
-            idempotency_key=request.idempotency_key,
-            order_id=request.order_id,
-            approved_amount_inr=0.0,
-            decision=DecisionStatus.HUMAN_REVIEW,
-            cited_rules=['POL-02'],
-            confidence=0.5,
-            reasoning="Passed fast rules; queued for LangGraph policy reasoning",
-            handled_by="FAST_RULE",
-            latency_ms=1
-        )
+        decision=run_triage_graph(trace_id=trace_id,request=request,order=order)
 
     store.save_decision(decision)
     await _broadcast_event(decision)

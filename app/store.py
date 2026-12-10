@@ -60,3 +60,5 @@ class OrderStore:
                 """,
                 (decision.idempotency_key, decision.order_id, decision.model_dump_json()),
             )
+
+    
