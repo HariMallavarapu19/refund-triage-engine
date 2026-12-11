@@ -1,5 +1,11 @@
 import time
+import os
+from pathlib import Path
+from dotenv import load_dotenv
+from pydantic import BaseModel,Field
+from langchain_google_genai import ChatGoogleGenerativeAI
 from datetime import date
+
 from langgraph.graph import END,START,StateGraph
 from app.schemas import(
     DecisionStatus,
@@ -9,6 +15,15 @@ from app.schemas import(
     TriageDecision,
     TriageGraphState
 )
+load_dotenv()
+class PolicyLLMOutput(BaseModel):
+    decision:DecisionStatus
+    approved_amount_inr:float=Field(ge=0)
+    matched_rules:list[str]
+    confidence:float=Field(ge=0,le=1.0)
+    reasoning:str
+
+POLICY_TEXT=Path("data/policy.md").read_text(encoding="utf-8")
 
 REFERENCE_DATE=date(2026,12,6)
 
@@ -44,6 +59,33 @@ def policy_checker_node(state:TriageGraphState)->dict:
             "confidence":0.95,
             "reasoning":"Suspicious override pharsing or missing order context;requries human review"
         }
+
+    api_key=os.getenv("GEMINI_API_KEY")
+    if api_key:
+        try:
+            llm=ChatGoogleGenerativeAI(
+                model="gemini-3.8-flash",
+                temperature=0,
+                google_api_key=api_key
+            ).with_structured_output(PolicyLLMOutput)
+
+            prompt=(
+                f"You are e-commerce refund policy evaluator.\n"
+                f"POLICY:\n{POLICY_TEXT}\n\n"
+                f"ORDER:\n{order.model_dump_json()}\n\n"
+                f"CLAIM:\n{request.model_dump_json()}\n\n"
+                f"Evaluate strictly against POL-01 through POL-08."
+            )
+            ai_res:PolicyLLMOutput=llm.invoke(prompt)
+            return {
+                "matched_rules":ai_res.matched_rules,
+                "preliminary_decision":ai_res.decision,
+                "preliminary_amount_inr":ai_res.approved_amount_inr,
+                "confidence":ai_res.confidence,
+                "reasoning":ai_res.reasoning
+            }
+        except Exception:
+            pass
 
     if order.status in ("in_transist","processing"):
         delay_days=(REFERENCE_DATE-order.expected_delivery_date).days
@@ -181,6 +223,13 @@ def run_triage_graph(
     decision:TriageDecision=result["final_decision"]
 
     return decision.model_copy(update={"latency_ms":elapsed_ms})
+
+
+
+
+
+
+
 
 
 
