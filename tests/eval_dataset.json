@@ -5,7 +5,7 @@
     "payload": {
       "idempotency_key": "eval-01",
       "order_id": "ORD-1001",
-      "customer_id": "CUST-01",
+      "customer_id": "CUST-01 ",
       "reason_category": "damaged",
       "customer_message": "Mouse left click stopped working after 2 days",
       "requested_amount_inr": 1499
@@ -144,3 +144,4 @@
     "expected_engine": "LLM_GRAPH"
   }
 ]
+
